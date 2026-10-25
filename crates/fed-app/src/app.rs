@@ -671,15 +671,15 @@ impl Fed {
                             FileOperation::Created(_, true) => {}
                             FileOperation::Renamed(old, new) => {
                                 for tab in &mut self.tabs {
-                                    if let Some(path) = &tab.path
-                                        && let Ok(suffix) = path.strip_prefix(&old)
+                                    if let Some(old_path) = &tab.path
+                                        && let Some(path) =
+                                            files::relocated_path(old_path, &old, &new)
                                     {
                                         if let (Some(client), Ok(uri)) =
-                                            (&self.lsp, lsp::file_uri(path))
+                                            (&self.lsp, lsp::file_uri(old_path))
                                         {
                                             client.close(&uri);
                                         }
-                                        let path = new.join(suffix);
                                         tab.title = path
                                             .file_name()
                                             .unwrap_or_default()
