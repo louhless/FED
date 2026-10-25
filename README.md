@@ -31,8 +31,10 @@ GPU-rendered interface, and modular language and terminal services.
 
 ## Screenshots
 
-See [verification notes](docs/testing.md) for desktop checks. Only real application
-captures belong here; mockups and invented benchmark numbers are not used.
+![FED running natively on Windows, editing its Rust source](docs/images/fed-windows.png)
+
+Real Windows release build. See [verification notes](docs/testing.md) for desktop
+checks and known limits. No mockups or invented benchmark numbers are used.
 
 ## Build and run
 
