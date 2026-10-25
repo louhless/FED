@@ -133,9 +133,43 @@ pub fn child_path(parent: &Path, name: &str) -> Result<PathBuf> {
     Ok(parent.join(name))
 }
 
+/// Remap an open path after a file or ancestor directory is renamed.
+pub fn relocated_path(path: &Path, old: &Path, new: &Path) -> Option<PathBuf> {
+    let suffix = path.strip_prefix(old).ok()?;
+    Some(if suffix.as_os_str().is_empty() {
+        new.to_owned()
+    } else {
+        new.join(suffix)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rename_remaps_files_without_a_trailing_separator() {
+        assert_eq!(
+            relocated_path(
+                Path::new("project/old.rs"),
+                Path::new("project/old.rs"),
+                Path::new("project/new.rs")
+            )
+            .unwrap()
+            .as_os_str(),
+            std::ffi::OsStr::new("project/new.rs")
+        );
+        assert_eq!(
+            relocated_path(
+                Path::new("old/src/main.rs"),
+                Path::new("old"),
+                Path::new("new")
+            ),
+            Some(PathBuf::from("new/src/main.rs"))
+        );
+        assert!(
+            relocated_path(Path::new("other/file"), Path::new("old"), Path::new("new")).is_none()
+        );
+    }
     #[test]
     fn bom_crlf_roundtrip_and_external_change_protection() -> Result<()> {
         let dir = tempfile::tempdir()?;
