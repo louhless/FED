@@ -3,7 +3,7 @@
 ## Local verification, 2026-10-25
 
 On Windows with Rust 1.94.1, formatting, warnings-denied Clippy, the workspace
-test suite (17 tests), and a release build completed successfully. The optional
+test suite (18 tests), and a release build completed successfully. The optional
 real rust-analyzer integration test also passed, including diagnostics after
 document changes, completion, hover, concrete definition locations, and shutdown.
 The PTY test executes a shell command and validates its output and resized screen.
