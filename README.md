@@ -26,9 +26,13 @@ build, and this alpha will have rough edges. Keep backups of important work.
 
 ## A look at FED
 
+![FED's welcome screen with the Graphite theme](docs/images/fed-welcome.png)
+
 ![FED Alpha 1a on Windows, editing its Rust source](docs/images/fed-windows.png)
 
 The actual Windows app, captured directly from its rendered window contents.
+Graphite is the default theme. Existing preferences are kept; use **View →
+Settings → Theme → Graphite** to switch an older installation.
 
 ## Windows builds
 
