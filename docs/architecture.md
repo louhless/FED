@@ -35,6 +35,11 @@ Save jobs capture the rope and state ID; edits made while saving remain dirty.
 
 ## Rendering and background work
 
+Graphite is the default charcoal palette; Midnight remains available in settings.
+The app panels, tabs, editor selection/current line, terminal background, and
+dialogs use the selected palette. Accent color is stored separately. Changing
+the default does not overwrite an existing user's theme or accent preference.
+
 The editor paints visible logical lines instead of flattening the document into
 a GUI text buffer. It lays out Unicode text through egui's font system and maps
 expanded tabs back to scalar positions for selection and pointer input. Horizontal
