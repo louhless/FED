@@ -5,13 +5,7 @@ impl Fed {
         let mut action = None;
         ui.horizontal_centered(|ui| {
             ui.add_space(8.0);
-            ui.label(
-                RichText::new("FED")
-                    .size(21.0)
-                    .strong()
-                    .color(Color32::from_rgb(192, 205, 255)),
-            );
-            ui.label(RichText::new(":D").size(15.0).color(theme::MUTED));
+            ui.label(RichText::new("FED").size(18.0).strong().color(theme::TEXT));
             ui.add_space(12.0);
             egui::MenuBar::new().ui(ui, |ui| {
                 ui.menu_button("File", |ui| {
@@ -87,12 +81,17 @@ impl Fed {
                     .as_ref()
                     .and_then(|p| p.file_name())
                     .map(|s| s.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| "Fast Editor :D".into());
+                    .unwrap_or_else(|| "Commands".into());
+                let modifier = if cfg!(target_os = "macos") {
+                    "⌘"
+                } else {
+                    "Ctrl"
+                };
                 if ui
                     .add_sized(
                         [240.0, 28.0],
                         egui::Button::new(
-                            RichText::new(format!("{title}        Ctrl Shift P"))
+                            RichText::new(format!("{title}        {modifier}+Shift+P"))
                                 .size(12.0)
                                 .color(theme::MUTED),
                         ),
@@ -194,17 +193,6 @@ impl Fed {
                         .id_salt("explorer-scroll")
                         .show(ui, |ui| self.directory(ui, &root, 0));
                 } else {
-                    ui.add_space(20.0);
-                    ui.label(
-                        RichText::new("Your next idea\nstarts here.")
-                            .size(19.0)
-                            .strong(),
-                    );
-                    ui.add_space(12.0);
-                    ui.label(
-                        RichText::new("Open a folder to browse and edit your project.")
-                            .color(theme::MUTED),
-                    );
                     ui.add_space(14.0);
                     if ui.button("Open folder…").clicked() {
                         self.action(Action::Folder);
@@ -296,11 +284,7 @@ impl Fed {
                         } else {
                             file_badge(&entry.path)
                         })
-                        .color(if entry.directory {
-                            theme::MUTED
-                        } else {
-                            Color32::from_rgb(142, 176, 228)
-                        })
+                        .color(theme::MUTED)
                         .monospace()
                         .size(11.0),
                     );
@@ -357,6 +341,7 @@ impl Fed {
         }
     }
     pub(super) fn tab_strip(&mut self, ui: &mut Ui) {
+        let palette = theme::palette(&self.settings);
         let mut close = None;
         egui::ScrollArea::horizontal()
             .id_salt("tab-strip")
@@ -367,9 +352,9 @@ impl Fed {
                         let active = tab.id == self.active;
                         let frame = egui::Frame::new()
                             .fill(if active {
-                                theme::BACKGROUND
+                                palette.background
                             } else {
-                                theme::SURFACE
+                                palette.surface
                             })
                             .inner_margin(egui::Margin::symmetric(12, 5));
                         let response = frame
@@ -381,7 +366,7 @@ impl Fed {
                                         )
                                         .size(10.0)
                                         .monospace()
-                                        .color(Color32::from_rgb(142, 176, 228)),
+                                        .color(theme::MUTED),
                                     );
                                     if ui.selectable_label(active, &tab.title).clicked() {
                                         self.active = tab.id;
@@ -549,58 +534,67 @@ impl Fed {
         }
     }
     pub(super) fn welcome(&mut self, ui: &mut Ui) {
-        let center = ui.available_rect_before_wrap().center();
-        let rect = egui::Rect::from_center_size(center, egui::vec2(480.0, 360.0));
+        let available = ui.available_rect_before_wrap();
+        let width = available.width().min(320.0);
+        let rect = egui::Rect::from_center_size(available.center(), egui::vec2(width, 230.0));
         let mut content = ui.new_child(
             egui::UiBuilder::new()
                 .max_rect(rect)
                 .layout(egui::Layout::top_down(egui::Align::Min)),
         );
-        content.label(
-            RichText::new("FED")
-                .size(64.0)
-                .strong()
-                .color(Color32::from_rgb(192, 205, 255)),
-        );
+        content.spacing_mut().item_spacing = egui::vec2(8.0, 6.0);
+        content.label(RichText::new("FED").size(36.0).strong().color(theme::TEXT));
         content.label(
             RichText::new("Fast Editor :D")
-                .size(25.0)
-                .color(theme::TEXT),
-        );
-        content.add_space(12.0);
-        content.label(
-            RichText::new("A little less friction. A lot more focus.")
-                .size(16.0)
+                .size(15.0)
                 .color(theme::MUTED),
         );
-        content.add_space(28.0);
+        content.add_space(22.0);
+        let modifier = if cfg!(target_os = "macos") {
+            "⌘"
+        } else {
+            "Ctrl"
+        };
+        let key = |name: &str, fallback| {
+            self.settings
+                .shortcuts
+                .get(name)
+                .map_or(fallback, String::as_str)
+        };
         for (label, shortcut, action) in [
-            ("New file", "Ctrl / Cmd N", Action::New),
-            ("Open file…", "Ctrl / Cmd O", Action::Open),
-            ("Open folder…", "Ctrl / Cmd Shift O", Action::Folder),
-            ("Command palette", "Ctrl / Cmd Shift P", Action::Palette),
+            (
+                "Open folder…",
+                format!("{modifier}+Shift+O"),
+                Action::Folder,
+            ),
+            (
+                "Open file…",
+                format!("{modifier}+{}", key("open", "O")),
+                Action::Open,
+            ),
+            (
+                "New file",
+                format!("{modifier}+{}", key("new", "N")),
+                Action::New,
+            ),
         ] {
             content.horizontal(|ui| {
                 if ui
-                    .add_sized([205.0, 30.0], egui::Button::new(label).frame(false))
+                    .add_sized([152.0, 32.0], egui::Button::new(label).frame(false))
                     .clicked()
                 {
                     self.action(action);
                 }
-                ui.label(
-                    RichText::new(shortcut)
-                        .monospace()
-                        .size(11.0)
-                        .color(theme::MUTED),
-                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        RichText::new(shortcut)
+                            .monospace()
+                            .size(11.0)
+                            .color(theme::MUTED),
+                    );
+                });
             });
         }
-        content.add_space(24.0);
-        content.label(
-            RichText::new(format!("{}  ·  APACHE-2.0", crate::RELEASE_LABEL))
-                .size(10.0)
-                .color(theme::MUTED),
-        );
     }
     pub(super) fn search_list(&mut self, ui: &mut Ui) {
         let mut jump = None;
@@ -824,7 +818,11 @@ fn activity_button(ui: &mut Ui, icon: usize, active: bool, accent: &[u8; 3]) -> 
     let (rect, response) = ui.allocate_exact_size(egui::vec2(43.0, 44.0), egui::Sense::click());
     let painter = ui.painter();
     if active || response.hovered() {
-        painter.rect_filled(rect.shrink(4.0), 5.0, theme::RAISED);
+        painter.rect_filled(
+            rect.shrink(4.0),
+            5.0,
+            ui.visuals().widgets.hovered.weak_bg_fill,
+        );
     }
     let color = if active {
         Color32::from_rgb(accent[0], accent[1], accent[2])
@@ -1015,35 +1013,129 @@ impl Fed {
         let mut save = false;
         let mut choose_font = false;
         let mut reset_font = false;
-        egui::Window::new("Preferences").id(Id::new("settings")).default_width(540.0).open(&mut open).show(ctx,|ui|{
-            ui.label(RichText::new("Make space for your way of working.").size(17.0).strong());ui.add_space(12.0);
-            egui::Grid::new("settings-grid").num_columns(2).spacing([24.0,14.0]).show(ui,|ui|{
-                ui.label("Theme");egui::ComboBox::from_id_salt("theme-setting").selected_text(&self.settings.theme).show_ui(ui,|ui|{
-                    for name in ["Midnight","Graphite"] {self.settings_dirty|=ui.selectable_value(&mut self.settings.theme,name.into(),name).changed();}
-                });ui.end_row();
-                ui.label("Accent color");self.settings_dirty|=ui.color_edit_button_srgb(&mut self.settings.accent).changed();ui.end_row();
-                ui.label("Font size");self.settings_dirty|=ui.add(egui::Slider::new(&mut self.settings.font_size,10.0..=32.0).suffix(" pt")).changed();ui.end_row();
-                ui.label("Editor font");ui.vertical(|ui|{
-                    ui.label(RichText::new(if self.settings.font_family=="Bundled Mono" {"Bundled Mono"} else {Path::new(&self.settings.font_family).file_name().and_then(|s|s.to_str()).unwrap_or("Custom font")}).size(11.0));
-                    ui.horizontal(|ui|{choose_font=ui.button("Load TTF / OTF…").clicked();reset_font=ui.button("Reset").clicked();});
-                });ui.end_row();
-                ui.label("Tab width");self.settings_dirty|=ui.add(egui::Slider::new(&mut self.settings.tab_width,1..=16)).changed();ui.end_row();
-                ui.label("Indentation");self.settings_dirty|=ui.checkbox(&mut self.settings.insert_spaces,"Insert spaces").changed();ui.end_row();
-                ui.label("Line numbers");self.settings_dirty|=ui.checkbox(&mut self.settings.line_numbers,"Show gutter").changed();ui.end_row();
-                ui.label("Autosave");self.settings_dirty|=ui.checkbox(&mut self.settings.autosave,"After 2 seconds idle (named files)").changed();ui.end_row();
-                ui.label("Sidebar");self.settings_dirty|=ui.checkbox(&mut self.settings.sidebar_visible,"Visible").changed();ui.end_row();
-            });
-            ui.add_space(14.0);ui.collapsing("Keyboard shortcuts",|ui|{
-                ui.label(RichText::new("Primary modifier is Ctrl on Windows/Linux and Cmd on macOS. Enter a key name such as N, O, or F2. Reserved editor shortcuts remain fixed.").size(11.0).color(theme::MUTED));
-                egui::Grid::new("keybindings").num_columns(2).show(ui,|ui|{
-                    for (action,key) in &mut self.settings.shortcuts {ui.label(action);self.settings_dirty|=ui.add(egui::TextEdit::singleline(key).desired_width(100.0)).changed();ui.end_row();}
+        egui::Window::new("Preferences")
+            .id(Id::new("settings"))
+            .default_width(540.0)
+            .open(&mut open)
+            .show(ctx, |ui| {
+                egui::Grid::new("settings-grid")
+                    .num_columns(2)
+                    .spacing([24.0, 14.0])
+                    .show(ui, |ui| {
+                        ui.label("Theme");
+                        egui::ComboBox::from_id_salt("theme-setting")
+                            .selected_text(&self.settings.theme)
+                            .show_ui(ui, |ui| {
+                                for name in ["Graphite", "Midnight"] {
+                                    self.settings_dirty |= ui
+                                        .selectable_value(
+                                            &mut self.settings.theme,
+                                            name.into(),
+                                            name,
+                                        )
+                                        .changed();
+                                }
+                            });
+                        ui.end_row();
+                        ui.label("Accent color");
+                        self.settings_dirty |= ui
+                            .color_edit_button_srgb(&mut self.settings.accent)
+                            .changed();
+                        ui.end_row();
+                        ui.label("Font size");
+                        self.settings_dirty |= ui
+                            .add(
+                                egui::Slider::new(&mut self.settings.font_size, 10.0..=32.0)
+                                    .suffix(" pt"),
+                            )
+                            .changed();
+                        ui.end_row();
+                        ui.label("Editor font");
+                        ui.vertical(|ui| {
+                            ui.label(
+                                RichText::new(if self.settings.font_family == "Bundled Mono" {
+                                    "Bundled Mono"
+                                } else {
+                                    Path::new(&self.settings.font_family)
+                                        .file_name()
+                                        .and_then(|s| s.to_str())
+                                        .unwrap_or("Custom font")
+                                })
+                                .size(11.0),
+                            );
+                            ui.horizontal(|ui| {
+                                choose_font = ui.button("Load TTF / OTF…").clicked();
+                                reset_font = ui.button("Reset").clicked();
+                            });
+                        });
+                        ui.end_row();
+                        ui.label("Tab width");
+                        self.settings_dirty |= ui
+                            .add(egui::Slider::new(&mut self.settings.tab_width, 1..=16))
+                            .changed();
+                        ui.end_row();
+                        ui.label("Indentation");
+                        self.settings_dirty |= ui
+                            .checkbox(&mut self.settings.insert_spaces, "Insert spaces")
+                            .changed();
+                        ui.end_row();
+                        ui.label("Line numbers");
+                        self.settings_dirty |= ui
+                            .checkbox(&mut self.settings.line_numbers, "Show gutter")
+                            .changed();
+                        ui.end_row();
+                        ui.label("Autosave");
+                        self.settings_dirty |= ui
+                            .checkbox(
+                                &mut self.settings.autosave,
+                                "After 2 seconds idle (named files)",
+                            )
+                            .changed();
+                        ui.end_row();
+                        ui.label("Sidebar");
+                        self.settings_dirty |= ui
+                            .checkbox(&mut self.settings.sidebar_visible, "Visible")
+                            .changed();
+                        ui.end_row();
+                    });
+                ui.add_space(14.0);
+                ui.collapsing("Keyboard shortcuts", |ui| {
+                    ui.label(
+                        RichText::new(
+                            "Use a unique key name, e.g. N or F2. Ctrl (Cmd on macOS) is added.",
+                        )
+                        .size(11.0)
+                        .color(theme::MUTED),
+                    );
+                    egui::Grid::new("keybindings")
+                        .num_columns(2)
+                        .show(ui, |ui| {
+                            for (action, key) in &mut self.settings.shortcuts {
+                                ui.label(action);
+                                self.settings_dirty |= ui
+                                    .add(egui::TextEdit::singleline(key).desired_width(100.0))
+                                    .changed();
+                                ui.end_row();
+                            }
+                        });
                 });
+                ui.separator();
+                ui.label(
+                    RichText::new(self.settings_path.display().to_string())
+                        .monospace()
+                        .size(10.0)
+                        .color(theme::MUTED),
+                );
+                if !self.config_writable {
+                    ui.colored_label(
+                        Color32::from_rgb(236, 148, 151),
+                        "Your settings file is invalid. It is preserved; repair it before saving.",
+                    );
+                }
+                save = ui
+                    .add_enabled(self.config_writable, egui::Button::new("Save preferences"))
+                    .clicked();
             });
-            ui.add_space(12.0);ui.label(RichText::new("Soft wrapping, minimap, and multiple cursors are planned.").size(11.0).color(theme::MUTED));
-            ui.separator();ui.label(RichText::new(self.settings_path.display().to_string()).monospace().size(10.0).color(theme::MUTED));
-            if !self.config_writable {ui.colored_label(Color32::from_rgb(236,148,151),"Your settings file is invalid. It is preserved; repair it before saving.");}
-            save=ui.add_enabled(self.config_writable,egui::Button::new("Save preferences")).clicked();
-        });
         if self.settings_dirty {
             theme::apply(ctx, &self.settings);
         }
