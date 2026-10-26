@@ -322,6 +322,7 @@ pub fn show(
     language: Language,
     spans: &[(Range<usize>, Token)],
 ) {
+    let palette = theme::palette(settings);
     let rect = ui.available_rect_before_wrap();
     ui.allocate_rect(rect, Sense::hover());
     let response = ui.interact(rect, id, Sense::click_and_drag());
@@ -436,7 +437,7 @@ pub fn show(
                     Vec2::new(rect.width() - 10.0, height),
                 ),
                 0.0,
-                Color32::from_rgb(27, 33, 46),
+                palette.current_line,
             );
             painter.rect_filled(
                 Rect::from_min_size(Pos2::new(rect.left(), y), Vec2::new(2.0, height)),
@@ -466,7 +467,7 @@ pub fn show(
             text_painter.rect_filled(
                 Rect::from_min_max(Pos2::new(x1, y), Pos2::new(x2.max(x1 + 2.0), y + height)),
                 2.0,
-                Color32::from_rgb(46, 62, 99),
+                palette.selection,
             );
         }
         if settings.line_numbers {
@@ -560,7 +561,7 @@ pub fn show(
             track.min + egui::vec2(0.0, view.top / total * track.height()),
             egui::vec2(7.0, thumb_height),
         );
-        painter.rect_filled(thumb, 4.0, Color32::from_rgb(65, 75, 99));
+        painter.rect_filled(thumb, 4.0, palette.scrollbar);
         let drag = ui.interact(track, id.with("scrollbar"), Sense::click_and_drag());
         if (drag.dragged() || drag.clicked())
             && let Some(pointer) = drag.interact_pointer_pos()

@@ -75,8 +75,9 @@ pub fn show(ui: &mut Ui, id: Id, terminal: &mut Terminal, font_size: f32, focus:
         }
     }
     let screen = terminal.screen();
+    let background = ui.visuals().extreme_bg_color;
     let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, 0.0, theme::BACKGROUND);
+    painter.rect_filled(rect, 0.0, background);
     for row in 0..rows.min(200) {
         for col in 0..cols.min(500) {
             if let Some(cell) = screen.cell(row, col) {
@@ -86,9 +87,9 @@ pub fn show(ui: &mut Ui, id: Id, terminal: &mut Terminal, font_size: f32, focus:
                     fed_terminal::Color::Rgb(r, g, b) => vt_color::Color::Rgb(r, g, b),
                 };
                 let fg = color(convert(cell.fgcolor()), theme::TEXT);
-                let bg = color(convert(cell.bgcolor()), theme::BACKGROUND);
+                let bg = color(convert(cell.bgcolor()), background);
                 let pos = rect.min + egui::vec2(col as f32 * width, row as f32 * height);
-                if bg != theme::BACKGROUND {
+                if bg != background {
                     painter.rect_filled(
                         Rect::from_min_size(pos, egui::vec2(width, height)),
                         0.0,
