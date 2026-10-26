@@ -34,6 +34,7 @@ pub enum Message {
         results: Vec<SearchResult>,
     },
     SettingsSaved(Outcome<()>),
+    Captured(Outcome<()>),
     Font(Outcome<(String, Vec<u8>)>),
 }
 

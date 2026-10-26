@@ -2,8 +2,13 @@
 mod app;
 mod highlighting;
 mod jobs;
+mod launch;
+
+const RELEASE_LABEL: &str = "Alpha 1a";
 
 fn main() -> eframe::Result {
+    let launch = launch::LaunchOptions::parse(std::env::args_os().skip(1))
+        .map_err(|error| eframe::Error::AppCreation(error.into()))?;
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("FED — Fast Editor :D")
@@ -15,6 +20,6 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "FED — Fast Editor :D",
         options,
-        Box::new(|cc| Ok(Box::new(app::Fed::new(cc)))),
+        Box::new(move |cc| Ok(Box::new(app::Fed::new(cc, launch)))),
     )
 }

@@ -78,7 +78,7 @@ impl Fed {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new("EARLY DEVELOPMENT")
+                    RichText::new(crate::RELEASE_LABEL)
                         .size(10.0)
                         .color(theme::MUTED),
                 );
@@ -597,7 +597,7 @@ impl Fed {
         }
         content.add_space(24.0);
         content.label(
-            RichText::new("0.1.0  ·  EARLY DEVELOPMENT  ·  APACHE-2.0")
+            RichText::new(format!("{}  ·  APACHE-2.0", crate::RELEASE_LABEL))
                 .size(10.0)
                 .color(theme::MUTED),
         );

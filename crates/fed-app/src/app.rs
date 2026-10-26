@@ -141,10 +141,13 @@ pub struct Fed {
     diagnostics: HashMap<String, Vec<Value>>,
     language_result: Option<(String, Value)>,
     request_document: Option<(u64, u64, u64)>,
+    screenshot: Option<PathBuf>,
+    screenshot_requested: bool,
+    started: Instant,
 }
 
 impl Fed {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::launch::LaunchOptions) -> Self {
         let settings_path = Settings::path();
         let loaded = Settings::load(&settings_path);
         let config_writable = loaded.is_ok();
@@ -216,12 +219,14 @@ impl Fed {
             diagnostics: HashMap::new(),
             language_result: None,
             request_document: None,
+            screenshot: launch.screenshot,
+            screenshot_requested: false,
+            started: Instant::now(),
         };
         if let Some(error) = error {
             app.log(error);
         }
-        let args: Vec<_> = std::env::args_os().skip(1).map(PathBuf::from).collect();
-        for path in args {
+        for path in launch.paths {
             if path.is_dir() {
                 app.open_workspace(path);
             } else {
@@ -733,6 +738,13 @@ impl Fed {
                 }
                 Message::SettingsSaved(Err(error)) => self.log(error),
                 Message::SettingsSaved(Ok(())) => {}
+                Message::Captured(Ok(())) => {
+                    self.allow_close = true;
+                    self.jobs
+                        .ctx
+                        .send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+                Message::Captured(Err(error)) => self.log(error),
                 Message::Font(result) => match result {
                     Ok((path, bytes)) => {
                         let mut fonts = egui::FontDefinitions::default();
@@ -1147,6 +1159,40 @@ impl eframe::App for Fed {
                 }
             });
         self.dialogs(&ctx);
+        // Capture the actual client framebuffer: no OS chrome or hardware pointer.
+        // PNG encoding runs off the UI thread, and completion closes the capture run.
+        if self.screenshot_requested {
+            let capture = ctx.input(|input| {
+                input.events.iter().find_map(|event| match event {
+                    egui::Event::Screenshot { image, .. } => Some(image.clone()),
+                    _ => None,
+                })
+            });
+            if let Some(image) = capture
+                && let Some(path) = self.screenshot.take()
+            {
+                self.jobs.spawn("screenshot", move || {
+                    let bytes: Vec<u8> = image.pixels.iter().flat_map(|p| p.to_array()).collect();
+                    Message::Captured(
+                        image::save_buffer_with_format(
+                            path,
+                            &bytes,
+                            image.width() as u32,
+                            image.height() as u32,
+                            image::ColorType::Rgba8,
+                            image::ImageFormat::Png,
+                        )
+                        .map_err(|error| format!("Cannot save screenshot: {error}")),
+                    )
+                });
+            }
+        } else if self.screenshot.is_some() {
+            if self.busy == 0 && self.started.elapsed() >= Duration::from_secs(3) {
+                self.screenshot_requested = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
+            }
+            ctx.request_repaint_after(Duration::from_millis(100));
+        }
         // Only edited buffers need debounce timers; idle windows do not continuously repaint.
         if self.tabs.iter().any(|t| {
             t.doc.revision() != t.last_revision
@@ -1159,16 +1205,17 @@ impl eframe::App for Fed {
             .active_index()
             .map(|i| {
                 format!(
-                    "{}{} — FED — Fast Editor :D",
+                    "{}{} — FED — Fast Editor :D · {}",
                     if self.tabs[i].doc.is_dirty() {
                         "● "
                     } else {
                         ""
                     },
-                    self.tabs[i].title
+                    self.tabs[i].title,
+                    crate::RELEASE_LABEL
                 )
             })
-            .unwrap_or_else(|| "FED — Fast Editor :D".into());
+            .unwrap_or_else(|| format!("FED — Fast Editor :D · {}", crate::RELEASE_LABEL));
         if title != self.window_title {
             self.window_title = title.clone();
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
