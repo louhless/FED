@@ -1,0 +1,34 @@
+[package]
+name = "fed-language"
+description = "Incremental syntax and language services for FED — Fast Editor :D"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+ropey.workspace = true
+tree-sitter = "0.25.10"
+streaming-iterator = "0.1"
+tree-sitter-rust = "0.24"
+tree-sitter-python = "0.25"
+tree-sitter-javascript = "0.25"
+tree-sitter-typescript = "0.23"
+tree-sitter-json = "0.24"
+tree-sitter-toml-ng = "0.7"
+tree-sitter-html = "0.23"
+tree-sitter-css = "0.25"
+tree-sitter-md = "0.3.2"
+tree-sitter-c = "0.24"
+tree-sitter-cpp = "0.23"
+tokio = { version = "1", features = ["rt", "process", "io-util", "sync", "time", "macros"] }
+url = "2"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

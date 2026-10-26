@@ -1,0 +1,21 @@
+[package]
+name = "fed-config"
+description = "Persistent configuration for FED — Fast Editor :D"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+anyhow.workspace = true
+tempfile.workspace = true
+toml = "0.8"
+directories = "6"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
