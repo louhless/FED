@@ -51,6 +51,12 @@ impl Default for Settings {
 
 impl Settings {
     pub fn path() -> PathBuf {
+        if let Some(path) = std::env::current_exe()
+            .ok()
+            .and_then(|exe| portable_path(&exe))
+        {
+            return path;
+        }
         directories::ProjectDirs::from("dev", "louhless", "FED")
             .map(|dirs| dirs.config_dir().join("settings.toml"))
             .unwrap_or_else(|| PathBuf::from("fed-settings.toml"))
@@ -81,9 +87,36 @@ impl Settings {
     }
 }
 
+// A portable binary must not write preferences into the user's installed profile.
+fn portable_path(executable: &Path) -> Option<PathBuf> {
+    executable
+        .file_stem()?
+        .to_str()?
+        .to_ascii_lowercase()
+        .ends_with("_portable")
+        .then(|| {
+            executable
+                .parent()
+                .map(|parent| parent.join("data/settings.toml"))
+        })
+        .flatten()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn portable_preferences_stay_beside_the_executable() {
+        assert_eq!(
+            portable_path(Path::new("usb/FED_alpha_1a_portable.exe")),
+            Some(PathBuf::from("usb/data/settings.toml"))
+        );
+        assert_eq!(
+            portable_path(Path::new("usb/FED_PORTABLE.EXE")),
+            Some(PathBuf::from("usb/data/settings.toml"))
+        );
+        assert_eq!(portable_path(Path::new("installed/FED.exe")), None);
+    }
     #[test]
     fn settings_roundtrip_and_migration_defaults() -> Result<()> {
         let dir = tempfile::tempdir()?;
