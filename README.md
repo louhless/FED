@@ -16,6 +16,10 @@ FF      EEEEEE  DDDDD
 
 **Alpha 1a** · Early development · Apache-2.0
 
+**Windows x64 downloads:** [Installer (.exe)](https://github.com/louhless/FED/releases/download/v0.1.0-alpha.1a/FED_alpha_1a.exe) · [Portable (.exe)](https://github.com/louhless/FED/releases/download/v0.1.0-alpha.1a/FED_alpha_1a_portable.exe)
+
+[Release notes and SHA-256 checksums](https://github.com/louhless/FED/releases/tag/v0.1.0-alpha.1a)
+
 FED is still young. The basics work: files, tabs, a folder explorer, syntax
 highlighting, a terminal, and Rust language services. There is plenty left to
 build, and this alpha will have rough edges. Keep backups of important work.
@@ -30,10 +34,10 @@ The actual Windows app, captured directly from its rendered window contents.
 
 There are two Windows x64 executables:
 
-- **`FED_alpha_1a.exe`** — the installer. Installs for your account, adds a Start
+- [**FED_alpha_1a.exe**](https://github.com/louhless/FED/releases/download/v0.1.0-alpha.1a/FED_alpha_1a.exe) — the installer. Installs for your account, adds a Start
   menu shortcut, and appears in Windows Settings → Apps. No administrator access
   is needed. Uninstall from Settings; your preferences are kept.
-- **`FED_alpha_1a_portable.exe`** — run it from any writable folder. It keeps
+- [**FED_alpha_1a_portable.exe**](https://github.com/louhless/FED/releases/download/v0.1.0-alpha.1a/FED_alpha_1a_portable.exe) — run it from any writable folder. It keeps
   preferences in `data/settings.toml` beside the executable. Keep the `_portable`
   suffix if you rename it, and move the `data` folder with it.
 
