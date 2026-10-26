@@ -25,8 +25,8 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            theme: "Midnight".into(),
-            accent: [129, 151, 255],
+            theme: "Graphite".into(),
+            accent: [190, 166, 127],
             font_family: "Bundled Mono".into(),
             font_size: 14.0,
             tab_width: 4,

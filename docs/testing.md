@@ -1,5 +1,19 @@
 # Verification
 
+## Neutral UI revision, 2026-10-26
+
+Formatting, warnings-denied Clippy, all 20 workspace tests, and the Windows release
+build passed. The rebuilt NSIS installer and its install/uninstall lifecycle
+checks passed. The opt-in rust-analyzer integration test was not rerun for this
+visual change.
+
+The actual app was launched with an isolated portable settings folder. Clicking
+New file on the reduced welcome screen created an untitled document. Preferences
+switched the running app between Graphite and Midnight, then saved Graphite to
+the portable settings file. The welcome and editor screenshots were captured
+from the native framebuffer; the documentation captures use a fresh settings
+folder to show the defaults. No OS pointer or title bar is included.
+
 ## Local verification, 2026-10-25
 
 On Windows with Rust 1.94.1, formatting, warnings-denied Clippy, the workspace

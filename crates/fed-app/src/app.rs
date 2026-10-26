@@ -1081,6 +1081,7 @@ impl Fed {
 impl eframe::App for Fed {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        let palette = theme::palette(&self.settings);
         self.messages();
         self.background();
         if self.confirm.is_none() {
@@ -1097,18 +1098,18 @@ impl eframe::App for Fed {
             .exact_size(46.0)
             .frame(
                 egui::Frame::new()
-                    .fill(theme::SURFACE)
+                    .fill(palette.surface)
                     .inner_margin(egui::Margin::symmetric(4, 4)),
             )
             .show(ui, |ui| self.header(ui));
         egui::Panel::bottom("status")
             .exact_size(28.0)
-            .frame(egui::Frame::new().fill(theme::SURFACE))
+            .frame(egui::Frame::new().fill(palette.surface))
             .show(ui, |ui| self.status_bar(ui));
         egui::Panel::left("activity")
             .exact_size(47.0)
             .resizable(false)
-            .frame(egui::Frame::new().fill(theme::BACKGROUND))
+            .frame(egui::Frame::new().fill(palette.background))
             .show(ui, |ui| self.activity_bar(ui));
         if self.settings.sidebar_visible {
             egui::Panel::left("sidebar")
@@ -1117,7 +1118,7 @@ impl eframe::App for Fed {
                 .max_size(500.0)
                 .frame(
                     egui::Frame::new()
-                        .fill(theme::SURFACE)
+                        .fill(palette.surface)
                         .inner_margin(egui::Margin::symmetric(12, 14)),
                 )
                 .show(ui, |ui| self.sidebar(ui));
@@ -1130,13 +1131,13 @@ impl eframe::App for Fed {
                 .max_size(600.0)
                 .frame(
                     egui::Frame::new()
-                        .fill(theme::BACKGROUND)
+                        .fill(palette.background)
                         .inner_margin(egui::Margin::symmetric(12, 8)),
                 )
                 .show(ui, |ui| self.bottom_panel(ui));
         }
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(theme::BACKGROUND))
+            .frame(egui::Frame::new().fill(palette.background))
             .show(ui, |ui| {
                 if self.tabs.is_empty() {
                     self.welcome(ui);
