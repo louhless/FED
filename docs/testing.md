@@ -63,3 +63,44 @@ unsaved close prompts, explorer expansion and mutations, Unicode selection,
 clipboard, find/replace, go-to-line, settings persistence, horizontal scrolling,
 split views, terminal interaction, and rust-analyzer error reporting. Test each
 operating system before treating it as a supported release target.
+
+## Alpha 1a packaging
+
+On a clean Windows account, build both executables with NSIS 3 and test the
+installer lifecycle:
+
+```powershell
+.\scripts\package-windows.ps1
+.\scripts\test-windows-package.ps1
+```
+
+The test installs into a unique folder under `.local/package-tests`, checks the
+payload hash, Start menu shortcut and Windows Apps registration, then uninstalls.
+It also checks that an unrelated file in the install folder survives. It refuses
+to run over an existing FED installation. The test does not require administrator
+access. Portable preference paths have unit coverage in `fed-config`.
+
+To capture the real app contents without the OS title bar or pointer:
+
+```powershell
+.\target\release\fed.exe . .\crates\fed-app\src\main.rs --screenshot .\docs\images\fed-windows.png
+```
+
+The app waits for background file loading and a short render settling interval,
+requests a native framebuffer capture, writes the PNG on a worker thread, and
+closes after saving it. This requires a working desktop and OpenGL driver.
+
+## Alpha 1a local verification, 2026-10-26
+
+Formatting, warnings-denied Clippy, all 20 workspace tests, and the Windows release
+build passed. The optional real rust-analyzer test was not rerun for packaging.
+NSIS 3.13 compiled the installer with warnings treated as errors. The installer
+lifecycle script passed, including the executable hash, Windows Apps registration,
+Start menu shortcut, and preservation of a user file during uninstall.
+
+The portable executable was launched and its Preferences window showed
+`dist/data/settings.toml`. Saving preferences through the UI created that file
+beside the executable. The README image was replaced with a fresh 1320 × 860 PNG
+read from the running app's framebuffer, without a pointer or Windows title bar.
+Windows binaries are unsigned. CI results for these changes remain a separate
+check from this local verification.
