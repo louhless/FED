@@ -885,7 +885,7 @@ checksum = "b97b65636e5b9ef369943878ac74335ba1c55c1cb6adbf1e2c293c624248d693"
 
 [[package]]
 name = "fed-app"
-version = "0.1.0"
+version = "0.1.0-alpha.1a"
 dependencies = [
  "anyhow",
  "eframe",
@@ -896,16 +896,18 @@ dependencies = [
  "fed-terminal",
  "fed-ui",
  "ignore",
+ "image",
  "rfd",
  "ropey",
  "serde_json",
  "trash",
  "ttf-parser",
+ "winresource",
 ]
 
 [[package]]
 name = "fed-config"
-version = "0.1.0"
+version = "0.1.0-alpha.1a"
 dependencies = [
  "anyhow",
  "directories",
@@ -916,7 +918,7 @@ dependencies = [
 
 [[package]]
 name = "fed-core"
-version = "0.1.0"
+version = "0.1.0-alpha.1a"
 dependencies = [
  "anyhow",
  "blake3",
@@ -928,7 +930,7 @@ dependencies = [
 
 [[package]]
 name = "fed-language"
-version = "0.1.0"
+version = "0.1.0-alpha.1a"
 dependencies = [
  "anyhow",
  "ropey",
@@ -953,7 +955,7 @@ dependencies = [
 
 [[package]]
 name = "fed-terminal"
-version = "0.1.0"
+version = "0.1.0-alpha.1a"
 dependencies = [
  "anyhow",
  "portable-pty",
@@ -962,7 +964,7 @@ dependencies = [
 
 [[package]]
 name = "fed-ui"
-version = "0.1.0"
+version = "0.1.0-alpha.1a"
 dependencies = [
  "egui",
  "fed-config",
@@ -4069,6 +4071,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "80d0f4e272c85def139476380b12f9ac60926689dd2e01d4923222f40580869d"
 dependencies = [
  "winapi",
+]
+
+[[package]]
+name = "winresource"
+version = "0.1.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2bc6d36480b829272a5bdabf08e6dca8004761c1da7e35efef800540c66221b"
+dependencies = [
+ "version_check",
 ]
 
 [[package]]

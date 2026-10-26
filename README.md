@@ -2,45 +2,117 @@ FED
 
 Fast Editor :D
 
-A native code editor written in Rust, built around a rope-backed editing core,
-GPU-rendered interface, and modular language and terminal services.
+A native code editor written in Rust. Open a project, edit your files, and keep a
+shell close by, in a small, dark interface built for everyday coding.
 
-**Early development / Draft · Windows, macOS, and Linux targets · Apache-2.0**
+```text
+FFFFFF  EEEEEE  DDDDD
+FF      EE      DD  DD
+FFFFF   EEEEE   DD   DD
+FF      EE      DD  DD
+FF      EEEEEE  DDDDD
+    Fast Editor :D
+```
 
-## Features
+**Alpha 1a** · Early development · Apache-2.0
 
-- Native dark interface with an activity bar, resizable explorer, multiple tabs,
-  split views, command palette, bottom panels, and a document status bar.
-- Open files and folders, new buffers, Save and Save As with native dialogs,
-  unsaved indicators, and confirmation before discarding changes.
-- Rope-backed editing, structurally shared undo/redo, grapheme-aware deletion,
-  selection, clipboard, indentation, bracket pairs and matching, line comments,
-  duplicate/move lines, literal find/replace, and go-to-line.
-- Background directory loading, expandable folders, file badges, context menus,
-  create/rename, and move to OS trash. Open content survives a trash move.
-- Incremental Tree-sitter parsing for Rust, Python, JavaScript/JSX, TypeScript/TSX,
-  JSON, TOML, HTML, CSS, Markdown blocks, C, and C++, with manual language overrides.
-  Embedded-language injections are not implemented yet.
-- Real PTY sessions with shell input/output, ANSI cell rendering, scrollback,
-  resizing, and multiple sessions. Windows uses ConPTY; Unix uses native PTYs.
-- Opt-in Rust LSP: rust-analyzer startup/shutdown, document synchronization,
-  diagnostics, simple completion edits, explicit hover, and go-to-definition.
-- Persistent theme/accent, TTF/OTF font, font size, tab width, spaces/tabs,
-  line numbers, idle autosave, primary shortcuts, and sidebar visibility.
-- Workspace search and read-only Git branch/working-tree status.
+FED is still young. The basics work: files, tabs, a folder explorer, syntax
+highlighting, a terminal, and Rust language services. There is plenty left to
+build, and this alpha will have rough edges. Keep backups of important work.
 
-## Screenshots
+## A look at FED
 
-![FED running natively on Windows, editing its Rust source](docs/images/fed-windows.png)
+![FED Alpha 1a on Windows, editing its Rust source](docs/images/fed-windows.png)
 
-Real Windows release build. See [verification notes](docs/testing.md) for desktop
-checks and known limits. No mockups or invented benchmark numbers are used.
+The actual Windows app, captured directly from its rendered window contents.
 
-## Build and run
+## Windows builds
 
-Use **Rust 1.94 or newer**, Cargo, and a native C/C++ build toolchain. The application
-uses egui/eframe 0.35 with its native OpenGL backend. It has no JavaScript runtime,
-Electron, Chromium, or embedded browser.
+There are two Windows x64 executables:
+
+- **`FED_alpha_1a.exe`** — the installer. Installs for your account, adds a Start
+  menu shortcut, and appears in Windows Settings → Apps. No administrator access
+  is needed. Uninstall from Settings; your preferences are kept.
+- **`FED_alpha_1a_portable.exe`** — run it from any writable folder. It keeps
+  preferences in `data/settings.toml` beside the executable. Keep the `_portable`
+  suffix if you rename it, and move the `data` folder with it.
+
+These builds are unsigned. Windows may show a SmartScreen warning. Windows 10
+1809 or newer and a working OpenGL driver are required. The terminal uses ConPTY.
+The Windows CI artifact **FED-Alpha-1a-Windows-x64** contains both builds and their
+SHA-256 checksums when that workflow completes successfully.
+
+To make them locally, install Rust with the MSVC toolchain, Visual Studio Build
+Tools with the C++ workload and Windows SDK, and [NSIS 3](https://nsis.sourceforge.io/Download).
+Then run:
+
+```powershell
+.\scripts\package-windows.ps1
+```
+
+The files are written to `dist/`. Pass `-NsisPath C:\path\to\makensis.exe` if NSIS
+isn't installed in its usual location.
+
+## What works in Alpha 1a
+
+- Open files and folders, create buffers, Save and Save As. Tabs show unsaved
+  changes, and FED asks before discarding them.
+- A resizable folder explorer with expandable directories and context menus for
+  creating, renaming, and moving files to the OS trash.
+- Selection, clipboard, undo/redo, find and replace, go-to-line, auto indentation,
+  bracket pairs, line comments, and duplicate/move lines. Split views are available.
+- Tree-sitter highlighting for Rust, Python, JavaScript/JSX, TypeScript/TSX, JSON,
+  TOML, HTML, CSS, Markdown blocks, C, and C++. You can change the language manually.
+- A real PTY terminal with multiple sessions, scrollback, and resizing.
+- Workspace search, a command palette, and Git branch/working-tree status.
+- Settings for accent, theme, TTF/OTF font, font size, indentation, line numbers,
+  autosave, sidebar visibility, and the main keyboard shortcuts.
+
+FED currently edits UTF-8 files, preserving BOMs and LF/CRLF line endings. It
+rejects binary files, UTF-16, and invalid UTF-8. Saving checks for external changes
+and writes through a temporary file; if the file changed on disk, use Save As.
+There is no crash recovery or automatic conflict merge yet.
+
+### Rust language services
+
+With `rust-analyzer` on PATH, open a Cargo project and choose **Rust: Start /
+restart rust-analyzer** from the command palette. Diagnostics appear in Problems;
+completion, hover, and go-to-definition are available through shortcuts.
+
+```sh
+rustup component add rust-analyzer rust-src
+```
+
+This is an early LSP implementation. It sends debounced full-document updates for
+Rust files up to 1 MiB. Completion supports simple edits; snippets, auto-imports,
+additional edits, and formatting still need work. Language services start only
+when requested. Tree-sitter highlighting works without them.
+
+## Keyboard shortcuts
+
+`Mod` is Ctrl on Windows/Linux and Cmd on macOS.
+
+| Action | Shortcut |
+| --- | --- |
+| New / open / save | Mod+N / Mod+O / Mod+S |
+| Open folder / Save As | Mod+Shift+O / Mod+Shift+S |
+| Close tab | Mod+W |
+| Undo / redo | Mod+Z / Mod+Shift+Z, or Mod+Y |
+| Copy / cut / paste | Mod+C / Mod+X / Mod+V |
+| Find and replace / go to line | Mod+F / Mod+G |
+| Command palette / settings | Mod+Shift+P / Mod+, |
+| Toggle sidebar / terminal / split | Mod+B / Mod+` / Mod+\ |
+| Indent / outdent | Tab / Shift+Tab |
+| Toggle line comment | Mod+/ |
+| Duplicate lines / move lines | Mod+D / Alt+Up or Alt+Down |
+| Rust completion / definition / hover | Mod+Space / F12 / Mod+Shift+H |
+
+In the terminal, Ctrl+C interrupts the shell. Ctrl+Shift+C copies the visible
+screen (Cmd+C on macOS). Terminal text selection is still on the list.
+
+## Build from source
+
+Use **Rust 1.94 or newer**, Cargo, and a native C/C++ toolchain.
 
 ```sh
 git clone https://github.com/louhless/FED.git
@@ -48,130 +120,57 @@ cd FED
 cargo run -p fed-app --release
 ```
 
-Pass a workspace folder and/or file paths:
+You can pass folders and files after `--`:
 
 ```sh
 cargo run -p fed-app --release -- /path/to/project /path/to/project/src/main.rs
-cargo build --workspace --release --locked
 ```
 
-The executable is `target/release/fed` (`fed.exe` on Windows). There are no published
-installers yet. A working OpenGL driver and a desktop session are required.
-
-### Platform prerequisites
-
-- **Windows:** Windows 10 version 1809+ for ConPTY, the MSVC Rust toolchain, Visual
-  Studio Build Tools with Desktop development with C++, and Windows SDK.
-- **macOS:** Xcode Command Line Tools (`xcode-select --install`).
-- **Linux:** A C compiler, pkg-config, OpenGL and X11/Wayland libraries. On Ubuntu:
-
-  ```sh
-  sudo apt-get install build-essential pkg-config libx11-dev libxi-dev libxrandr-dev \
-    libxcursor-dev libxinerama-dev libwayland-dev libxkbcommon-dev libgl1-mesa-dev
-  ```
-
-Native file dialogs use platform services, including an XDG desktop portal on
-Linux. Unit tests run without a desktop display. Windows has local runtime coverage;
-macOS and Linux still need native runtime verification.
-
-### Rust language services
-
-Install `rust-analyzer` on PATH, for example:
+The binary is `target/release/fed` (`fed.exe` on Windows). On macOS, install Xcode
+Command Line Tools with `xcode-select --install`. On Ubuntu, install:
 
 ```sh
-rustup component add rust-analyzer rust-src
+sudo apt-get install build-essential pkg-config libx11-dev libxi-dev libxrandr-dev \
+  libxcursor-dev libxinerama-dev libwayland-dev libxkbcommon-dev libgl1-mesa-dev
 ```
 
-Open a Cargo workspace folder and choose **Rust: Start / restart rust-analyzer**
-in the command palette. Problems appear in the bottom panel and errors in Output.
-Services are explicitly started because Cargo workspace loading may run build
-scripts; enable them only for projects you trust. Highlighting works without LSP.
+Linux file dialogs also need a working desktop portal. Windows has been exercised
+locally; Linux and macOS still need native runtime testing.
 
-Full-document synchronization is debounced and limited to Rust files up to 1 MiB.
-Simple completion edits work. Snippets, additional completion edits, auto-imports,
-and formatting are not applied. Hover documentation is displayed as plain text.
-An opt-in test exercises a real rust-analyzer process; see [testing](docs/testing.md).
+## Under the hood
 
-## Keyboard shortcuts
+FED uses egui/eframe with native OpenGL rendering. The text lives in a Ropey rope,
+with Tree-sitter parsing and filesystem work running in the background. Terminal
+sessions use portable-pty and vt100; language services use a Tokio JSON-RPC client.
 
-`Mod` means Ctrl on Windows/Linux and Cmd on macOS.
-
-| Action | Shortcut |
+| Crate | What lives there |
 | --- | --- |
-| New / open / save | Mod+N / Mod+O / Mod+S |
-| Open folder | Mod+Shift+O |
-| Save As / close tab | Mod+Shift+S / Mod+W |
-| Undo / redo | Mod+Z / Mod+Shift+Z (also Mod+Y) |
-| Copy / cut / paste | Mod+C / Mod+X / Mod+V |
-| Find and replace / go to line | Mod+F / Mod+G |
-| Command palette / settings | Mod+Shift+P / Mod+, |
-| Toggle sidebar / terminal / split | Mod+B / Mod+` / Mod+\ |
-| Indent / outdent | Tab / Shift+Tab |
-| Toggle line comment | Mod+/ |
-| Duplicate lines | Mod+D or Alt+Shift+Up/Down |
-| Move lines | Alt+Up/Down |
-| Select all | Mod+A |
-| Word / document navigation | Mod+Left/Right / Mod+Home/End |
-| Rust completion / definition / hover | Mod+Space / F12 / Mod+Shift+H |
+| `fed-app` | Application state, workspace, menus, dialogs, background jobs |
+| `fed-core` | Text model, editing, history, file loading and saving |
+| `fed-ui` | Editor painting, input, themes, terminal rendering |
+| `fed-language` | Grammars, incremental parsing, LSP |
+| `fed-terminal` | Shell processes, PTY, terminal screen and scrollback |
+| `fed-config` | Settings and persistence |
 
-Primary new/open/save/find/go-to-line/sidebar keys can be remapped in settings;
-other shortcuts are fixed for now. Ctrl+C interrupts the terminal shell;
-Ctrl+Shift+C (Cmd+C on macOS) copies the visible terminal screen.
+See [architecture notes](docs/architecture.md) for the library choices and current
+limits. There are core benchmarks, but no published performance claims yet.
 
-## Settings and files
+## What's next
 
-Use **View → Settings** and **Save preferences**. The OS-specific `settings.toml`
-path is shown in that window. Invalid settings are reported and preserved.
-Autosave is off by default; named buffers save after two seconds idle when enabled.
-An external modification causes save refusal. Failed autosaves stop retrying until
-another edit or an explicit save.
+Soft wrapping, multiple cursors, a minimap, file watching, session recovery, and
+better accessibility are still missing. The `word_wrap` setting is reserved and
+has no effect yet. Two views of one document currently share a selection.
 
-FED edits valid UTF-8, preserving BOMs and existing LF/CRLF bytes. Binary, UTF-16,
-and invalid UTF-8 files are rejected. Saves check the original fingerprint and use
-a flushed sibling temporary file before atomic replacement. External conflicts
-require Save As. Live reload/merge is planned. Read the
-[file safety limitations](docs/architecture.md#files-and-safety).
-
-## Architecture
-
-| Crate | Responsibility |
-| --- | --- |
-| `fed-app` | Native application state, jobs, workspace, menus and dialogs |
-| `fed-core` | Rope model, editing operations, history and file integrity |
-| `fed-ui` | Visible-line painting, native input, theme and terminal rendering |
-| `fed-language` | Grammar registry, incremental parsing and LSP transport |
-| `fed-terminal` | PTY processes, VT100 screen and bounded scrollback |
-| `fed-config` | Validated Serde settings and persistence |
-
-The editor renders visible logical lines without copying the complete document
-into a GUI text widget on each edit. Filesystem work, syntax parsing, terminal I/O,
-and language services run off the UI thread. These are implementation choices,
-not measured latency, memory, or startup guarantees. See the
-[architecture and library evaluation](docs/architecture.md).
-
-## Development status and roadmap
-
-This is a functional first milestone, not a production editor release. CI is
-configured for Windows, macOS and Linux; only Windows has been tested locally.
-
-Next work:
-
-- Soft wrapping, minimap, multicursor, independent selections in two views of one
-  document. The persisted `word_wrap` field is reserved and inactive.
-- Terminal text selection, mouse protocol, and more complete emulation/input modes.
-- LSP range synchronization, snippets, additional edits, cancellation, formatting,
-  and more language servers.
-- File watching, external-change reconciliation, crash recovery and session restore.
-- Faster exceptionally long single lines and background in-document search.
-- Git staging/commit and an extension host. Extensions currently describes the
-  module foundation; it does not install or execute extensions.
-- Accessibility semantics for the custom editor, packaging, and code signing.
+The next language-service work is incremental synchronization, richer completion,
+formatting, and support for more servers. The terminal needs selection and more
+complete input modes. Git is read-only for now, and the Extensions section is a
+foundation rather than an extension installer.
 
 ## Contributing
 
-Keep changes focused and add regression coverage for editing or lifecycle changes.
-Avoid flattening ropes for routine edits, blocking the UI with filesystem work,
-or presenting unfinished features as complete. Run:
+Small, focused pull requests are welcome. For editing and file-handling changes,
+include a regression test and describe how you checked the behavior. Before
+opening a PR, run:
 
 ```sh
 cargo fmt --all -- --check
@@ -180,11 +179,10 @@ cargo test --workspace
 cargo build --workspace --release
 ```
 
-Core benchmarks: `cargo bench -p fed-core --bench editing`. See
-[docs/testing.md](docs/testing.md) for optional LSP and manual desktop checks.
-Open a pull request describing the behavior change, validation, and platform limits.
+CI runs these checks on Windows, macOS, and Linux. There are also
+[desktop, installer, LSP, and benchmark checks](docs/testing.md).
 
 ## License
 
 FED — Fast Editor :D is licensed under the **Apache License 2.0**.
-See [LICENSE](LICENSE) for the complete license text.
+See [LICENSE](LICENSE).
