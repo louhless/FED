@@ -40,6 +40,10 @@ impl Fed {
                             doc.redo();
                             ui.close();
                         }
+                        if ui.button("Rewind edits…").clicked() {
+                            action = Some(Action::Rewind);
+                            ui.close();
+                        }
                         if ui.button("Duplicate lines").clicked() {
                             doc.duplicate_lines();
                             ui.close();
@@ -785,6 +789,14 @@ impl Fed {
                         self.settings_open = true;
                     }
                     ui.label(RichText::new(format!("Ln {}, Col {}", line + 1, col + 1)).size(11.0));
+                    if tab.doc.history_len() > 0
+                        && ui
+                            .small_button("Rewind")
+                            .on_hover_text("Preview edit history")
+                            .clicked()
+                    {
+                        self.action(Action::Rewind);
+                    }
                 }
             });
         });
@@ -963,6 +975,8 @@ impl Fed {
                     }
                     let query = self.palette_query.to_lowercase();
                     let commands = [
+                        ("Editor: Rewind edits", Action::Rewind),
+                        ("Try Rewind in a scratch tab", Action::Demo),
                         ("File: New file", Action::New),
                         ("File: Open file…", Action::Open),
                         ("File: Open folder…", Action::Folder),

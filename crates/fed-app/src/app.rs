@@ -1,3 +1,5 @@
+#[path = "rewind.rs"]
+mod rewind;
 #[path = "views.rs"]
 mod views;
 
@@ -72,6 +74,8 @@ enum Confirm {
 }
 #[derive(Clone, Copy)]
 enum Action {
+    Rewind,
+    Demo,
     New,
     Open,
     Folder,
@@ -89,6 +93,7 @@ enum Action {
 }
 
 pub struct Fed {
+    rewind: Option<rewind::Rewind>,
     settings: Settings,
     settings_path: PathBuf,
     settings_open: bool,
@@ -164,6 +169,7 @@ impl Fed {
         cc.egui_ctx.set_fonts(fonts);
         let (tx, messages) = mpsc::channel();
         let mut app = Self {
+            rewind: None,
             jobs: Jobs {
                 tx,
                 ctx: cc.egui_ctx.clone(),
@@ -225,6 +231,9 @@ impl Fed {
         };
         if let Some(error) = error {
             app.log(error);
+        }
+        if let Some(steps) = launch.demo {
+            app.rewind_demo(steps);
         }
         for path in launch.paths {
             if path.is_dir() {
@@ -449,6 +458,8 @@ impl Fed {
     }
     fn action(&mut self, action: Action) {
         match action {
+            Action::Rewind => self.open_rewind(),
+            Action::Demo => self.rewind_demo(3),
             Action::New => self.new_document(),
             Action::Open => self.jobs.open_dialog(),
             Action::Folder => self.jobs.folder_dialog(),
@@ -881,6 +892,7 @@ impl Fed {
                 tab.lsp_revision = Some(tab.doc.revision());
             }
             if self.settings.autosave
+                && self.rewind.as_ref().is_none_or(|r| r.id != tab.id)
                 && tab.doc.is_dirty()
                 && tab.path.is_some()
                 && !tab.saving
@@ -1047,6 +1059,9 @@ impl Fed {
             if input.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, Key::P) {
                 action = Some(Action::Palette);
             }
+            if input.consume_key(command | egui::Modifiers::SHIFT, Key::R) {
+                action = Some(Action::Rewind);
+            }
             if input.consume_key(command, Key::Backtick) {
                 action = Some(Action::Terminal);
             }
@@ -1084,7 +1099,7 @@ impl eframe::App for Fed {
         let palette = theme::palette(&self.settings);
         self.messages();
         self.background();
-        if self.confirm.is_none() {
+        if self.confirm.is_none() && self.rewind.is_none() {
             self.shortcuts(&ctx);
         }
         if ctx.input(|i| i.viewport().close_requested())
@@ -1094,72 +1109,76 @@ impl eframe::App for Fed {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.confirm = Some(Confirm::Quit);
         }
-        egui::Panel::top("top")
-            .exact_size(46.0)
-            .frame(
-                egui::Frame::new()
-                    .fill(palette.surface)
-                    .inner_margin(egui::Margin::symmetric(4, 4)),
-            )
-            .show(ui, |ui| self.header(ui));
-        egui::Panel::bottom("status")
-            .exact_size(28.0)
-            .frame(egui::Frame::new().fill(palette.surface))
-            .show(ui, |ui| self.status_bar(ui));
-        egui::Panel::left("activity")
-            .exact_size(47.0)
-            .resizable(false)
-            .frame(egui::Frame::new().fill(palette.background))
-            .show(ui, |ui| self.activity_bar(ui));
-        if self.settings.sidebar_visible {
-            egui::Panel::left("sidebar")
-                .default_size(248.0)
-                .min_size(170.0)
-                .max_size(500.0)
+        if self.rewind.is_some() && self.confirm.is_none() {
+            self.rewind_view(ui);
+        } else {
+            egui::Panel::top("top")
+                .exact_size(46.0)
                 .frame(
                     egui::Frame::new()
                         .fill(palette.surface)
-                        .inner_margin(egui::Margin::symmetric(12, 14)),
+                        .inner_margin(egui::Margin::symmetric(4, 4)),
                 )
-                .show(ui, |ui| self.sidebar(ui));
-        }
-        if self.panel_open {
-            egui::Panel::bottom("bottom-panel")
-                .resizable(true)
-                .default_size(230.0)
-                .min_size(100.0)
-                .max_size(600.0)
-                .frame(
-                    egui::Frame::new()
-                        .fill(palette.background)
-                        .inner_margin(egui::Margin::symmetric(12, 8)),
-                )
-                .show(ui, |ui| self.bottom_panel(ui));
-        }
-        egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(palette.background))
-            .show(ui, |ui| {
-                if self.tabs.is_empty() {
-                    self.welcome(ui);
-                    return;
-                }
-                self.tab_strip(ui);
-                ui.separator();
-                if self.find_open {
-                    self.find_bar(ui);
+                .show(ui, |ui| self.header(ui));
+            egui::Panel::bottom("status")
+                .exact_size(28.0)
+                .frame(egui::Frame::new().fill(palette.surface))
+                .show(ui, |ui| self.status_bar(ui));
+            egui::Panel::left("activity")
+                .exact_size(47.0)
+                .resizable(false)
+                .frame(egui::Frame::new().fill(palette.background))
+                .show(ui, |ui| self.activity_bar(ui));
+            if self.settings.sidebar_visible {
+                egui::Panel::left("sidebar")
+                    .default_size(248.0)
+                    .min_size(170.0)
+                    .max_size(500.0)
+                    .frame(
+                        egui::Frame::new()
+                            .fill(palette.surface)
+                            .inner_margin(egui::Margin::symmetric(12, 14)),
+                    )
+                    .show(ui, |ui| self.sidebar(ui));
+            }
+            if self.panel_open {
+                egui::Panel::bottom("bottom-panel")
+                    .resizable(true)
+                    .default_size(230.0)
+                    .min_size(100.0)
+                    .max_size(600.0)
+                    .frame(
+                        egui::Frame::new()
+                            .fill(palette.background)
+                            .inner_margin(egui::Margin::symmetric(12, 8)),
+                    )
+                    .show(ui, |ui| self.bottom_panel(ui));
+            }
+            egui::CentralPanel::default()
+                .frame(egui::Frame::new().fill(palette.background))
+                .show(ui, |ui| {
+                    if self.tabs.is_empty() {
+                        self.welcome(ui);
+                        return;
+                    }
+                    self.tab_strip(ui);
                     ui.separator();
-                }
-                if let Some(secondary) = self.secondary {
-                    let active = self.active;
-                    ui.columns(2, |columns| {
-                        self.editor(&mut columns[0], active, 0);
-                        self.editor(&mut columns[1], secondary, 1);
-                    });
-                } else {
-                    self.editor(ui, self.active, 0);
-                }
-            });
-        self.dialogs(&ctx);
+                    if self.find_open {
+                        self.find_bar(ui);
+                        ui.separator();
+                    }
+                    if let Some(secondary) = self.secondary {
+                        let active = self.active;
+                        ui.columns(2, |columns| {
+                            self.editor(&mut columns[0], active, 0);
+                            self.editor(&mut columns[1], secondary, 1);
+                        });
+                    } else {
+                        self.editor(ui, self.active, 0);
+                    }
+                });
+            self.dialogs(&ctx);
+        }
         // Capture the actual client framebuffer: no OS chrome or hardware pointer.
         // PNG encoding runs off the UI thread, and completion closes the capture run.
         if self.screenshot_requested {
@@ -1188,7 +1207,10 @@ impl eframe::App for Fed {
                 });
             }
         } else if self.screenshot.is_some() {
-            if self.busy == 0 && self.started.elapsed() >= Duration::from_secs(3) {
+            if self.busy == 0
+                && self.rewind.as_ref().is_none_or(|r| r.loaded())
+                && self.started.elapsed() >= Duration::from_secs(3)
+            {
                 self.screenshot_requested = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
             }
