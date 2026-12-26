@@ -2,8 +2,8 @@ FED
 
 Fast Editor :D
 
-A native code editor written in Rust. Open a project, edit your files, and keep a
-shell close by, in a small, dark interface built for everyday coding.
+A native Rust code editor with a timeline for unsaved edits. Compare two
+versions of a file, bring back the one you want, or keep both in separate tabs.
 
 ```text
 FFFFFF  EEEEEE  DDDDD
@@ -14,25 +14,42 @@ FF      EEEEEE  DDDDD
     Fast Editor :D
 ```
 
-**Alpha 1a** · Early development · Apache-2.0
+**Alpha 1a** · [Build from source](#build-from-source) · [Shortcuts](#keyboard-shortcuts) · [Apache 2.0](LICENSE)
 
-**Windows x64 downloads:** [Installer (.exe)](https://github.com/louhless/FED/releases/download/v0.1.0-alpha.1a/FED_alpha_1a.exe) · [Portable (.exe)](https://github.com/louhless/FED/releases/download/v0.1.0-alpha.1a/FED_alpha_1a_portable.exe)
+[Windows installer](https://github.com/louhless/FED/releases/download/v0.1.0-alpha.1a/FED_alpha_1a.exe) · [Windows portable](https://github.com/louhless/FED/releases/download/v0.1.0-alpha.1a/FED_alpha_1a_portable.exe) · [Checksums](https://github.com/louhless/FED/releases/tag/v0.1.0-alpha.1a)
 
-[Release notes and SHA-256 checksums](https://github.com/louhless/FED/releases/tag/v0.1.0-alpha.1a)
+The published Windows builds predate Rewind. To try the demo, build this branch.
 
-FED is still young. The basics work: files, tabs, a folder explorer, syntax
-highlighting, a terminal, and Rust language services. There is plenty left to
-build, and this alpha will have rough edges. Keep backups of important work.
+## Rewind
 
-## A look at FED
+![FED comparing a broken Rust slug function with six earlier edits on a timeline](docs/images/rewind.gif)
 
-![FED's welcome screen with the Graphite theme](docs/images/fed-welcome.png)
+A refactor broke a test. The title `Moon   Landing` now becomes
+`moon---landing`. You remember fixing this a few minutes ago, but you
+haven't committed anything yet.
 
-![FED Alpha 1a on Windows, editing its Rust source](docs/images/fed-windows.png)
+```sh
+cargo run --release --locked -p fed-app -- --demo
+```
 
-The actual Windows app, captured directly from its rendered window contents.
-Graphite is the default theme. Existing preferences are kept; use **View →
-Settings → Theme → Graphite** to switch an older installation.
+The demo opens a scratch tab with six edits. Use the arrow keys or drag the
+timeline. **Three edits ago**, `split_whitespace()` handled the extra spaces.
+Choose **Open as copy** to keep both versions, or **Restore** to bring the fix
+back. One Undo returns you to the refactor.
+
+In your own files, press **Ctrl+Shift+R** (**Cmd+Shift+R** on macOS) or choose
+**Edit → Rewind edits**. Escape cancels. The timeline holds up to 512 edits per
+open tab, in memory. Closing the tab clears its history. Restoring follows your
+usual autosave setting.
+
+## Screenshots
+
+![FED editing its own Rust source on Windows](docs/images/fed-windows.png)
+
+[Welcome screen](docs/images/fed-welcome.png) · [How to capture the demo](docs/testing.md#rewind)
+
+These are captures of the Windows app. To switch an existing profile to the
+charcoal theme, choose **View → Settings → Theme → Graphite**.
 
 ## Windows builds
 
@@ -105,6 +122,7 @@ when requested. Tree-sitter highlighting works without them.
 | New / open / save | Mod+N / Mod+O / Mod+S |
 | Open folder / Save As | Mod+Shift+O / Mod+Shift+S |
 | Close tab | Mod+W |
+| Rewind edits / exit preview | Mod+Shift+R / Esc |
 | Undo / redo | Mod+Z / Mod+Shift+Z, or Mod+Y |
 | Copy / cut / paste | Mod+C / Mod+X / Mod+V |
 | Find and replace / go to line | Mod+F / Mod+G |
@@ -175,6 +193,8 @@ complete input modes. Git is read-only for now, and the Extensions section is a
 foundation rather than an extension installer.
 
 ## Contributing
+
+Found a bug? [Open an issue](https://github.com/louhless/FED/issues/new) with your OS, the steps you took, and what you expected. A small file that reproduces the problem helps.
 
 Small, focused pull requests are welcome. For editing and file-handling changes,
 include a regression test and describe how you checked the behavior. Before
