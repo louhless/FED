@@ -33,6 +33,21 @@ up to 512 structurally shared history snapshots. Selection and saved-state IDs
 are restored with undo. A separate monotonic revision invalidates background work.
 Save jobs capture the rope and state ID; edits made while saving remain dirty.
 
+## Rewind
+
+The timeline reads the undo stack in the focused tab. Restoring pushes the
+live state onto the same stack, clears redo, and restores the snapshot's
+text, selection and saved-state identity. Opening a copy shares the rope but
+starts a separate dirty buffer without a path. Autosave pauses for the tab
+being compared and resumes when the comparison closes.
+
+One background comparison at a time aligns current and historical rope lines
+with a time-limited Myers diff. Dragging skips intermediate requests. Stale
+results are discarded. The renderer draws visible rows with synchronized
+scrolling. Inline comparison stops above 2 MiB or 50,000 lines per side.
+Syntax colors are available up to 64 KiB per side. Lines in the preview are
+truncated after 2,048 characters. Open as copy and Restore use the whole rope.
+
 ## Rendering and background work
 
 Graphite is the default charcoal palette; Midnight remains available in settings.

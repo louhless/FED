@@ -163,12 +163,15 @@ impl Document {
             state: self.state,
         }
     }
-    fn checkpoint(&mut self) {
+    fn push_undo(&mut self) {
         self.undo.push(self.snapshot());
         if self.undo.len() > 512 {
             self.undo.remove(0);
         }
         self.redo.clear();
+    }
+    fn checkpoint(&mut self) {
+        self.push_undo();
         self.state = self.next_state;
         self.next_state += 1;
         self.revision += 1;
@@ -184,6 +187,29 @@ impl Document {
             self.redo.push(self.snapshot());
             self.restore(previous);
         }
+    }
+    /// Oldest first, excluding the live document and any redo entries.
+    pub fn history_len(&self) -> usize {
+        self.undo.len()
+    }
+
+    pub fn history_text(&self, index: usize) -> Option<&Rope> {
+        self.undo.get(index).map(|s| &s.text)
+    }
+
+    pub fn saved_history_index(&self) -> Option<usize> {
+        self.undo.iter().rposition(|s| s.state == self.saved_state)
+    }
+
+    /// Revisit an earlier state as one undoable edit. Its identity matters for
+    /// dirty tracking, including a save completing while the preview is open.
+    pub fn rewind(&mut self, index: usize) -> bool {
+        let Some(target) = self.undo.get(index).cloned() else {
+            return false;
+        };
+        self.push_undo();
+        self.restore(target);
+        true
     }
     pub fn redo(&mut self) {
         if let Some(next) = self.redo.pop() {
@@ -544,6 +570,51 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rewind_preserves_saved_identity_selection_and_redo() {
+        let mut doc = Document::new("one\r\n🍎");
+        doc.bom = true;
+        doc.selection = Selection { anchor: 6, head: 5 };
+        doc.insert("two");
+        let saved = doc.state_id();
+        doc.insert("!");
+        doc.mark_saved(saved);
+        let rev = doc.revision();
+        assert_eq!(doc.history_text(0).unwrap(), "one\r\n🍎");
+        assert_eq!(doc.saved_history_index(), Some(1));
+        assert!(!doc.rewind(2));
+        assert_eq!(doc.revision(), rev);
+        assert!(doc.rewind(1));
+        assert!(!doc.is_dirty());
+        assert_eq!(doc.revision(), rev + 1);
+        doc.undo();
+        assert_eq!(doc.rope(), "one\r\ntwo!");
+        doc.redo();
+        assert!(!doc.is_dirty());
+        assert!(doc.rewind(0));
+        assert_eq!(doc.selected_text(), "🍎");
+        assert_eq!(doc.line_ending, LineEnding::CrLf);
+        assert!(doc.bom && doc.is_dirty());
+    }
+
+    #[test]
+    fn rewind_at_capacity_keeps_the_live_state_and_discards_redo_on_edit() {
+        let mut doc = Document::default();
+        for _ in 0..514 {
+            doc.insert("x");
+        }
+        assert_eq!(doc.history_len(), 512);
+        assert_eq!(doc.saved_history_index(), None);
+        assert!(doc.rewind(0));
+        assert_eq!(doc.len(), 2);
+        doc.undo();
+        assert_eq!(doc.len(), 514);
+        doc.undo();
+        assert!(doc.rewind(0));
+        let len = doc.len();
+        doc.redo();
+        assert_eq!(doc.len(), len);
+    }
     #[test]
     fn unicode_edit_undo_and_saved_state() {
         let mut doc = Document::new("hello 🌍\n");

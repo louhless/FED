@@ -49,6 +49,17 @@ fn color(token: Token) -> Color32 {
     }
 }
 
+pub fn code_font(settings: &Settings) -> FontId {
+    FontId::new(
+        settings.font_size,
+        if settings.font_family == "Bundled Mono" {
+            FontFamily::Monospace
+        } else {
+            FontFamily::Name("custom-editor".into())
+        },
+    )
+}
+
 fn layout(
     ui: &Ui,
     text: &str,
@@ -57,14 +68,7 @@ fn layout(
     settings: &Settings,
     width: f32,
 ) -> LineLayout {
-    let font = FontId::new(
-        settings.font_size,
-        if settings.font_family == "Bundled Mono" {
-            FontFamily::Monospace
-        } else {
-            FontFamily::Name("custom-editor".into())
-        },
-    );
+    let font = code_font(settings);
     let mut job = LayoutJob::default();
     job.wrap.max_width = width;
     job.wrap.break_anywhere = true;
@@ -121,6 +125,26 @@ fn layout(
         galley: ui.fonts_mut(|f| f.layout_job(job)),
         display_columns: columns,
     }
+}
+
+/// Use the editor's syntax colors and tab stops for read-only code views.
+pub fn preview_line(
+    ui: &Ui,
+    text: &str,
+    byte_start: usize,
+    spans: &[(Range<usize>, Token)],
+    settings: &Settings,
+) -> Arc<egui::Galley> {
+    let start = spans.partition_point(|(range, _)| range.start < byte_start + text.len());
+    layout(
+        ui,
+        text,
+        byte_start,
+        &spans[..start],
+        settings,
+        f32::INFINITY,
+    )
+    .galley
 }
 
 fn word_cursor(doc: &Document, forward: bool) -> usize {

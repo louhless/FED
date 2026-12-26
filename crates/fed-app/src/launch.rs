@@ -4,6 +4,7 @@ use std::{ffi::OsString, path::PathBuf};
 pub struct LaunchOptions {
     pub paths: Vec<PathBuf>,
     pub screenshot: Option<PathBuf>,
+    pub demo: Option<usize>,
 }
 
 impl LaunchOptions {
@@ -14,6 +15,19 @@ impl LaunchOptions {
         while let Some(arg) = args.next() {
             if !positional && arg == "--" {
                 positional = true;
+            } else if !positional && arg == "--demo" {
+                options.demo = Some(3);
+            } else if !positional
+                && let Some(step) = arg.to_str().and_then(|s| s.strip_prefix("--demo="))
+            {
+                options.demo = Some(
+                    step.parse::<usize>()
+                        .ok()
+                        .filter(|n| (1..=6).contains(n))
+                        .ok_or(
+                            "Use --demo=1 through --demo=6 to select how many edits to rewind",
+                        )?,
+                );
             } else if !positional && arg == "--screenshot" {
                 options.screenshot = Some(
                     args.next()
@@ -25,6 +39,9 @@ impl LaunchOptions {
                 options.paths.push(PathBuf::from(arg));
             }
         }
+        if options.demo.is_some() && !options.paths.is_empty() {
+            return Err("--demo opens a scratch tab and cannot take file paths".into());
+        }
         Ok(options)
     }
 }
@@ -32,6 +49,23 @@ impl LaunchOptions {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn demo_is_isolated_from_files() {
+        assert!(LaunchOptions::parse(["--demo", "file"].map(OsString::from)).is_err());
+        assert_eq!(
+            LaunchOptions::parse(["--demo"].map(OsString::from))
+                .unwrap()
+                .demo,
+            Some(3)
+        );
+        assert!(LaunchOptions::parse(["--demo=0"].map(OsString::from)).is_err());
+        assert!(
+            LaunchOptions::parse(["--", "--demo"].map(OsString::from))
+                .unwrap()
+                .demo
+                .is_none()
+        );
+    }
 
     #[test]
     fn capture_argument_is_not_opened_as_a_document() {

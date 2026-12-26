@@ -1,5 +1,25 @@
 # Verification
 
+## Rewind
+
+Run `cargo run -p fed-app --release --locked -- --demo` or choose **Try Rewind
+in a scratch tab** in the command palette. The current function splits on each
+space. Three edits back it split on runs of whitespace.
+
+1. Step back and forth. Cancel and check that the original still uses
+   `words.split(' ')`.
+2. Press Ctrl+Shift+R (Cmd+Shift+R on macOS), select three edits ago and open
+   a copy. Both tabs should be editable and neither should have a file path.
+3. In the original, restore the same edit. Undo once to recover the latest text.
+4. Save a scratch file, make several edits and try **Last saved**. Restoring it
+   should clear the dirty marker. Undo should bring it back.
+
+To reproduce the README animation on Windows, build the release, put FFmpeg
+on PATH, then run `./scripts/capture-rewind.ps1`. It captures the actual client
+framebuffer at each of the six demo positions and loops them at two frames
+per second. The first frame holds on the working version. Playback timing
+is for reading the changes and does not measure application performance.
+
 ## Neutral UI revision, 2026-10-26
 
 Formatting, warnings-denied Clippy, all 20 workspace tests, and the Windows release
